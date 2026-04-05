@@ -1,0 +1,125 @@
+services:
+  db-us:
+    image: postgres:13
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-incident_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-incident_password}
+      POSTGRES_DB: ${DB_US_NAME:-incidents_us}
+    volumes:
+      - db-us-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-incident_user} -d ${DB_US_NAME:-incidents_us}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  region-us:
+    build: .
+    environment:
+      REGION_ID: us
+      REGIONS: us,eu,apac
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-incident_user}:${POSTGRES_PASSWORD:-incident_password}@db-us:5432/${DB_US_NAME:-incidents_us}
+      PEER_US_URL: ${REGION_US_URL:-http://region-us:3000}
+      PEER_EU_URL: ${REGION_EU_URL:-http://region-eu:3000}
+      PEER_APAC_URL: ${REGION_APAC_URL:-http://region-apac:3000}
+      REPLICATION_INTERVAL_MS: ${REPLICATION_INTERVAL_MS:-4000}
+      BLOCKED_PEERS: ${BLOCKED_PEERS:-}
+    ports:
+      - "${US_PORT:-8081}:3000"
+    depends_on:
+      db-us:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+      start_period: 10s
+
+  db-eu:
+    image: postgres:13
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-incident_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-incident_password}
+      POSTGRES_DB: ${DB_EU_NAME:-incidents_eu}
+    volumes:
+      - db-eu-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-incident_user} -d ${DB_EU_NAME:-incidents_eu}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  region-eu:
+    build: .
+    environment:
+      REGION_ID: eu
+      REGIONS: us,eu,apac
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-incident_user}:${POSTGRES_PASSWORD:-incident_password}@db-eu:5432/${DB_EU_NAME:-incidents_eu}
+      PEER_US_URL: ${REGION_US_URL:-http://region-us:3000}
+      PEER_EU_URL: ${REGION_EU_URL:-http://region-eu:3000}
+      PEER_APAC_URL: ${REGION_APAC_URL:-http://region-apac:3000}
+      REPLICATION_INTERVAL_MS: ${REPLICATION_INTERVAL_MS:-4000}
+      BLOCKED_PEERS: ${BLOCKED_PEERS:-}
+    ports:
+      - "${EU_PORT:-8082}:3000"
+    depends_on:
+      db-eu:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+      start_period: 10s
+
+  db-apac:
+    image: postgres:13
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-incident_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-incident_password}
+      POSTGRES_DB: ${DB_APAC_NAME:-incidents_apac}
+    volumes:
+      - db-apac-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-incident_user} -d ${DB_APAC_NAME:-incidents_apac}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  region-apac:
+    build: .
+    environment:
+      REGION_ID: apac
+      REGIONS: us,eu,apac
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-incident_user}:${POSTGRES_PASSWORD:-incident_password}@db-apac:5432/${DB_APAC_NAME:-incidents_apac}
+      PEER_US_URL: ${REGION_US_URL:-http://region-us:3000}
+      PEER_EU_URL: ${REGION_EU_URL:-http://region-eu:3000}
+      PEER_APAC_URL: ${REGION_APAC_URL:-http://region-apac:3000}
+      REPLICATION_INTERVAL_MS: ${REPLICATION_INTERVAL_MS:-4000}
+      BLOCKED_PEERS: ${BLOCKED_PEERS:-}
+    ports:
+      - "${APAC_PORT:-8083}:3000"
+    depends_on:
+      db-apac:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  db-us-data:
+  db-eu-data:
+  db-apac-data:
